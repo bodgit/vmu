@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits"
+  ],
+  "pre-commit": {
+    "enabled": true
+  },
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update GameDB-Dreamcast release, the generate workflow does the rest",
+      "managerFilePatterns": [
+        "/^gamedb/gamedb\\.go$/"
+      ],
+      "matchStrings": [
+        "-release (?<currentValue>\\S+) -sha256 (?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "niemasd/GameDB-Dreamcast",
+      "datasourceTemplate": "github-release-attachments",
+      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})_(?<build>\\d{2})-(?<revision>\\d{2})-\\d{2}$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "New data should result in a new release",
+      "matchDepNames": [
+        "niemasd/GameDB-Dreamcast"
+      ],
+      "semanticCommitType": "fix"
+    }
+  ]
+}

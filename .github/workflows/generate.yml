@@ -1,0 +1,58 @@
+---
+name: Generate
+
+# Renovate can update the release of GameDB-Dreamcast but it can't regenerate
+# the code that depends on it.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - gamedb/gamedb.go
+
+permissions: {}
+
+concurrency:
+  group: generate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Run go generate
+    if: >-
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Generate
+        run: go generate ./...
+
+      # Anything pushed using GITHUB_TOKEN wouldn't trigger the other checks
+      - name: Push changes
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          if git diff --quiet -- gamedb/data.go; then
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: Regenerate gamedb' -- gamedb/data.go
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${HEAD_REF}"
